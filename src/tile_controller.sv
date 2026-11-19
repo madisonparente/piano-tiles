@@ -1,4 +1,6 @@
-module tile_controller (
+module tile_controller #(
+    parameter int TILE_COLUMN = 1    // 0 = left, 1 = center, 2 = right
+) (
     input  logic [10:0] pixel_row,
     input  logic [10:0] pixel_col,
 
@@ -20,6 +22,8 @@ module tile_controller (
 
     logic [10:0] tile_y = 11'd120;   // current tile position
 
+    int unsigned tile_left, tile_right; // horizontal tile boundaries
+
     logic tile_on;
     logic divider_on;
 
@@ -29,8 +33,27 @@ module tile_controller (
     //------------------------------------------------------------------
     always_comb begin : tiledraw
 
-        tile_on = ((pixel_col >= TILE_MARGIN) &&
-                   (pixel_col < COL1_END - TILE_MARGIN) &&
+        case (TILE_COLUMN)
+            0: begin
+                tile_left  = TILE_MARGIN;
+                tile_right = COL1_END - TILE_MARGIN;
+            end
+            1: begin
+                tile_left  = COL1_END + TILE_MARGIN;
+                tile_right = COL2_END - TILE_MARGIN;
+            end
+            2: begin
+                tile_left  = COL2_END + TILE_MARGIN;
+                tile_right = SCREEN_W - TILE_MARGIN;
+            end
+            default: begin
+                tile_left  = 0;
+                tile_right = 0;
+            end
+        endcase
+
+        tile_on = ((pixel_col >= tile_left) &&
+                   (pixel_col < tile_right) &&
                    (pixel_row >= tile_y) &&
                    (pixel_row < tile_y + TILE_H));
 
