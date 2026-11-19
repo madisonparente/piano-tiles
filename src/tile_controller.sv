@@ -58,6 +58,12 @@ module tile_controller (
         green = 4'hF;
         blue  = 4'hF;
 
+        // light green hit zone
+        if ((pixel_row >= HIT_ZONE_Y) && (pixel_row < SCREEN_H)) begin
+            red   = 4'hC;
+            green = 4'hF;
+            blue  = 4'hC;
+        end
 
         // gray column dividers
         if (divider_on) begin
