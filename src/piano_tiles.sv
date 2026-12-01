@@ -47,6 +47,9 @@ module piano_tiles (
     tile_controller tiles (
         .v_sync   (S_vsync),
         .tile_speed(S_tile_speed),
+        .btnl     (btnl),
+        .btnc     (btn0),
+        .btnr     (btnr),
         .pixel_row(S_pixel_row),
         .pixel_col(S_pixel_col),
         .red      (S_red),

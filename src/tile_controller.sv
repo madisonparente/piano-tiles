@@ -1,6 +1,9 @@
 module tile_controller (
     input  logic        v_sync,
     input  logic [10:0] tile_speed,
+    input  logic        btnl,
+    input  logic        btnc,
+    input  logic        btnr,
     input  logic [10:0] pixel_row,
     input  logic [10:0] pixel_col,
 
@@ -27,6 +30,11 @@ module tile_controller (
 
     logic tile_on;
     logic divider_on;
+    logic tile_hit = 1'b0;
+    logic [2:0] buttons_prev = 3'b000;
+    logic [2:0] button_press;
+
+    assign button_press = {btnl, btnc, btnr} & ~buttons_prev;
 
     //------------------------------------------------------------------
     // process to move tile once every frame
@@ -34,11 +42,24 @@ module tile_controller (
     //------------------------------------------------------------------
     always_ff @(posedge v_sync) begin : mtile
 
+        buttons_prev <= {btnl, btnc, btnr};
+
         if (tile_y >= SCREEN_H) begin
             tile_y <= '0; // return tile to top of screen
+            tile_hit <= 1'b0;
         end
         else begin
             tile_y <= tile_y + tile_speed;
+
+            if (!tile_hit && (tile_y + TILE_H > HIT_ZONE_Y) &&
+                (tile_y < HIT_ZONE_Y)) begin
+                case (tile_column)
+                    2'd0: if (button_press[2]) tile_hit <= 1'b1;
+                    2'd1: if (button_press[1]) tile_hit <= 1'b1;
+                    2'd2: if (button_press[0]) tile_hit <= 1'b1;
+                    default: tile_hit <= 1'b0;
+                endcase
+            end
         end
 
     end
@@ -68,7 +89,8 @@ module tile_controller (
             end
         endcase
 
-        tile_on = ((pixel_col >= tile_left) &&
+        tile_on = (!tile_hit &&
+                   (pixel_col >= tile_left) &&
                    (pixel_col < tile_right) &&
                    (pixel_row >= tile_y) &&
                    (pixel_row < tile_y + TILE_H));
