@@ -23,23 +23,49 @@ module tile_controller (
 
     localparam int HIT_ZONE_Y = 500;  // start of hit zone
 
-    logic [10:0] tile_y = 11'd120;   // current tile position
+    logic [10:0] tile_y = 11'd120;    // first tile position
+    logic [10:0] tile_y2 = 11'd0;     // second tile position
 
-    logic [1:0] tile_column = 2'd1;  // 0 = left, 1 = center, 2 = right
-    logic [10:0] tile_left, tile_right; // horizontal tile boundaries
+    logic [1:0] tile_column = 2'd1;   // first tile: center
+    logic [1:0] tile_column2 = 2'd0;  // second tile: left
+    logic [10:0] tile_left, tile_right;
+    logic [10:0] tile_left2, tile_right2;
 
     logic tile_on;
+    logic tile_on2;
     logic divider_on;
     logic tile_hit = 1'b0;
+    logic tile_hit2 = 1'b0;
     logic [2:0] buttons_prev = 3'b000;
     logic [2:0] button_press;
     logic [2:0] expected_button;
+    logic [2:0] expected_button2;
+    logic [2:0] next_button;
+    logic next_is_second;
     logic wrong_press = 1'b0;
 
     assign button_press = {btnl, btnc, btnr} & ~buttons_prev;
 
     //------------------------------------------------------------------
-    // process to move tile once every frame
+    // determine the next tile that needs to be pressed
+    //------------------------------------------------------------------
+    always_comb begin : nexttile
+        if (!tile_hit && (tile_hit2 || (tile_y >= tile_y2))) begin
+            next_button = expected_button;
+            next_is_second = 1'b0;
+        end
+        else if (!tile_hit2) begin
+            next_button = expected_button2;
+            next_is_second = 1'b1;
+        end
+        else begin
+            next_button = 3'b000;
+            next_is_second = 1'b0;
+        end
+    end
+
+    //------------------------------------------------------------------
+    // process to move tiles once every frame
     // (i.e., once every vsync pulse)
     //------------------------------------------------------------------
     always_ff @(posedge v_sync) begin : mtile
@@ -47,21 +73,36 @@ module tile_controller (
         buttons_prev <= {btnl, btnc, btnr};
 
         if (tile_y >= SCREEN_H) begin
-            tile_y <= '0; // return tile to top of screen
+            tile_y <= '0;
             tile_hit <= 1'b0;
             wrong_press <= 1'b0;
         end
         else begin
             tile_y <= tile_y + tile_speed;
+        end
 
-            if (!tile_hit && !wrong_press && (button_press != 3'b000)) begin
-                if (button_press != expected_button) begin
-                    wrong_press <= 1'b1;
+        if (tile_y2 >= SCREEN_H) begin
+            tile_y2 <= '0;
+            tile_hit2 <= 1'b0;
+        end
+        else begin
+            tile_y2 <= tile_y2 + tile_speed;
+        end
+
+        if (!wrong_press && (button_press != 3'b000) &&
+            (next_button != 3'b000)) begin
+            if (button_press != next_button) begin
+                wrong_press <= 1'b1;
+            end
+            else if (next_is_second) begin
+                if ((tile_y2 + TILE_H > HIT_ZONE_Y) &&
+                    (tile_y2 < HIT_ZONE_Y)) begin
+                    tile_hit2 <= 1'b1;
                 end
-                else if ((tile_y + TILE_H > HIT_ZONE_Y) &&
-                         (tile_y < HIT_ZONE_Y)) begin
-                    tile_hit <= 1'b1;
-                end
+            end
+            else if ((tile_y + TILE_H > HIT_ZONE_Y) &&
+                     (tile_y < HIT_ZONE_Y)) begin
+                tile_hit <= 1'b1;
             end
         end
 
@@ -96,11 +137,40 @@ module tile_controller (
             end
         endcase
 
+        case (tile_column2)
+            2'd0: begin
+                tile_left2  = TILE_MARGIN;
+                tile_right2 = COL1_END - TILE_MARGIN;
+                expected_button2 = 3'b100;
+            end
+            2'd1: begin
+                tile_left2  = COL1_END + TILE_MARGIN;
+                tile_right2 = COL2_END - TILE_MARGIN;
+                expected_button2 = 3'b010;
+            end
+            2'd2: begin
+                tile_left2  = COL2_END + TILE_MARGIN;
+                tile_right2 = SCREEN_W - TILE_MARGIN;
+                expected_button2 = 3'b001;
+            end
+            default: begin
+                tile_left2  = '0;
+                tile_right2 = '0;
+                expected_button2 = 3'b000;
+            end
+        endcase
+
         tile_on = (!tile_hit &&
                    (pixel_col >= tile_left) &&
                    (pixel_col < tile_right) &&
                    (pixel_row >= tile_y) &&
                    (pixel_row < tile_y + TILE_H));
+
+        tile_on2 = (!tile_hit2 &&
+                    (pixel_col >= tile_left2) &&
+                    (pixel_col < tile_right2) &&
+                    (pixel_row >= tile_y2) &&
+                    (pixel_row < tile_y2 + TILE_H));
 
     end
 
@@ -148,7 +218,7 @@ module tile_controller (
         end
 
         // black tile
-        if (tile_on) begin
+        if (tile_on || tile_on2) begin
             red   = 4'h0;
             green = 4'h0;
             blue  = 4'h0;
