@@ -1,4 +1,4 @@
-# piano-tiles
+# Digital System Design Final Project: "Piano-Tiles"
 By Julianne Cifrodella, Mikayla Minton, and Madison Parente
 
 # Expected Behavior
