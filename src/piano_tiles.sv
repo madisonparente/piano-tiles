@@ -20,6 +20,7 @@ module piano_tiles (
     // internal signals to connect modules
     logic [3:0] S_red, S_green, S_blue;
     logic S_vsync;
+    logic [10:0] S_tile_speed = 11'd4; // pixels per frame
 
     logic [10:0] S_pixel_row;
     logic [10:0] S_pixel_col;
@@ -45,6 +46,7 @@ module piano_tiles (
     //------------------------------------------------------------------
     tile_controller tiles (
         .v_sync   (S_vsync),
+        .tile_speed(S_tile_speed),
         .pixel_row(S_pixel_row),
         .pixel_col(S_pixel_col),
         .red      (S_red),

@@ -1,5 +1,6 @@
 module tile_controller (
     input  logic        v_sync,
+    input  logic [10:0] tile_speed,
     input  logic [10:0] pixel_row,
     input  logic [10:0] pixel_col,
 
@@ -19,8 +20,6 @@ module tile_controller (
 
     localparam int HIT_ZONE_Y = 500;  // start of hit zone
 
-    localparam logic [10:0] TILE_SPEED = 11'd2; // distance tile moves each frame
-
     logic [10:0] tile_y = 11'd120;   // current tile position
 
     logic [1:0] tile_column = 2'd1;  // 0 = left, 1 = center, 2 = right
@@ -39,7 +38,7 @@ module tile_controller (
             tile_y <= '0; // return tile to top of screen
         end
         else begin
-            tile_y <= tile_y + TILE_SPEED;
+            tile_y <= tile_y + tile_speed;
         end
 
     end
