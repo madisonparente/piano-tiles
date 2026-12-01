@@ -35,7 +35,10 @@ module tile_controller (
     //------------------------------------------------------------------
     always_ff @(posedge v_sync) begin : mtile
 
-        if (tile_y < SCREEN_H) begin
+        if (tile_y >= SCREEN_H) begin
+            tile_y <= '0; // return tile to top of screen
+        end
+        else begin
             tile_y <= tile_y + TILE_SPEED;
         end
 
