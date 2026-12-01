@@ -44,6 +44,7 @@ module piano_tiles (
     // instantiate tile controller
     //------------------------------------------------------------------
     tile_controller tiles (
+        .v_sync   (S_vsync),
         .pixel_row(S_pixel_row),
         .pixel_col(S_pixel_col),
         .red      (S_red),

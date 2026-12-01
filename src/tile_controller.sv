@@ -1,6 +1,5 @@
-module tile_controller #(
-    parameter int TILE_COLUMN = 1    // 0 = left, 1 = center, 2 = right
-) (
+module tile_controller (
+    input  logic        v_sync,
     input  logic [10:0] pixel_row,
     input  logic [10:0] pixel_col,
 
@@ -20,12 +19,27 @@ module tile_controller #(
 
     localparam int HIT_ZONE_Y = 500;  // start of hit zone
 
+    localparam logic [10:0] TILE_SPEED = 11'd2; // distance tile moves each frame
+
     logic [10:0] tile_y = 11'd120;   // current tile position
 
-    int unsigned tile_left, tile_right; // horizontal tile boundaries
+    logic [1:0] tile_column = 2'd1;  // 0 = left, 1 = center, 2 = right
+    logic [10:0] tile_left, tile_right; // horizontal tile boundaries
 
     logic tile_on;
     logic divider_on;
+
+    //------------------------------------------------------------------
+    // process to move tile once every frame
+    // (i.e., once every vsync pulse)
+    //------------------------------------------------------------------
+    always_ff @(posedge v_sync) begin : mtile
+
+        if (tile_y < SCREEN_H) begin
+            tile_y <= tile_y + TILE_SPEED;
+        end
+
+    end
 
     //------------------------------------------------------------------
     // process to draw tile
@@ -33,22 +47,22 @@ module tile_controller #(
     //------------------------------------------------------------------
     always_comb begin : tiledraw
 
-        case (TILE_COLUMN)
-            0: begin
+        case (tile_column)
+            2'd0: begin
                 tile_left  = TILE_MARGIN;
                 tile_right = COL1_END - TILE_MARGIN;
             end
-            1: begin
+            2'd1: begin
                 tile_left  = COL1_END + TILE_MARGIN;
                 tile_right = COL2_END - TILE_MARGIN;
             end
-            2: begin
+            2'd2: begin
                 tile_left  = COL2_END + TILE_MARGIN;
                 tile_right = SCREEN_W - TILE_MARGIN;
             end
             default: begin
-                tile_left  = 0;
-                tile_right = 0;
+                tile_left  = '0;
+                tile_right = '0;
             end
         endcase
 
