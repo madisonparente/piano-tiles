@@ -76,6 +76,13 @@ module tile_controller (
             tile_y <= '0;
             tile_hit <= 1'b0;
             wrong_press <= 1'b0;
+
+            // select the next column for the first tile
+            case (tile_column)
+                2'd0: tile_column <= 2'd1;
+                2'd1: tile_column <= 2'd2;
+                default: tile_column <= 2'd0;
+            endcase
         end
         else begin
             tile_y <= tile_y + tile_speed;
@@ -84,6 +91,13 @@ module tile_controller (
         if (tile_y2 >= SCREEN_H) begin
             tile_y2 <= '0;
             tile_hit2 <= 1'b0;
+
+            // select the next column for the second tile
+            case (tile_column2)
+                2'd0: tile_column2 <= 2'd1;
+                2'd1: tile_column2 <= 2'd2;
+                default: tile_column2 <= 2'd0;
+            endcase
         end
         else begin
             tile_y2 <= tile_y2 + tile_speed;
