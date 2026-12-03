@@ -9,7 +9,8 @@ module tile_controller (
 
     output logic [3:0] red,
     output logic [3:0] green,
-    output logic [3:0] blue
+    output logic [3:0] blue,
+    output logic [15:0] score
 );
 
     localparam int SCREEN_W = 800;    // screen width
@@ -93,6 +94,7 @@ module tile_controller (
             for (integer i = 0; i < NUM_TILES; i = i + 1) begin
                 tile_hit[i] <= 1'b0;
             end
+            score <= '0;
             wrong_press <= 1'b0;
         end
         else begin
@@ -126,6 +128,32 @@ module tile_controller (
                 else if ((tile_y[next_tile] + TILE_H > HIT_ZONE_Y) &&
                          (tile_y[next_tile] < HIT_ZONE_Y)) begin
                     tile_hit[next_tile] <= 1'b1;
+
+                    // increment the decimal score for a successful hit
+                    if (score[3:0] != 4'd9) begin
+                        score[3:0] <= score[3:0] + 4'd1;
+                    end
+                    else begin
+                        score[3:0] <= 4'd0;
+                        if (score[7:4] != 4'd9) begin
+                            score[7:4] <= score[7:4] + 4'd1;
+                        end
+                        else begin
+                            score[7:4] <= 4'd0;
+                            if (score[11:8] != 4'd9) begin
+                                score[11:8] <= score[11:8] + 4'd1;
+                            end
+                            else begin
+                                score[11:8] <= 4'd0;
+                                if (score[15:12] != 4'd9) begin
+                                    score[15:12] <= score[15:12] + 4'd1;
+                                end
+                                else begin
+                                    score[15:12] <= 4'd0;
+                                end
+                            end
+                        end
+                    end
                 end
             end
         end

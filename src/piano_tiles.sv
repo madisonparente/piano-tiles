@@ -24,10 +24,9 @@ module piano_tiles (
 
     logic [10:0] S_pixel_row;
     logic [10:0] S_pixel_col;
+    logic [15:0] S_score;              // current game score
 
     logic [20:0] count = '0;
-
-    logic [15:0] display = '0;             // value to be displayed
 
     logic [2:0] led_mpx;              // 7-seg multiplexing clock
 
@@ -54,7 +53,8 @@ module piano_tiles (
         .pixel_col(S_pixel_col),
         .red      (S_red),
         .green    (S_green),
-        .blue     (S_blue)
+        .blue     (S_blue),
+        .score    (S_score)
     );
 
     //------------------------------------------------------------------
@@ -94,7 +94,7 @@ module piano_tiles (
     //------------------------------------------------------------------
     leddec16 led1 (
         .dig   (led_mpx),
-        .data  (display),
+        .data  (S_score),
         .anode (SEG7_anode),
         .seg   (SEG7_seg)
     );
