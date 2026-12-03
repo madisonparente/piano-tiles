@@ -25,6 +25,7 @@ module tile_controller (
 
     localparam int HIT_ZONE_Y = 500;  // start of hit zone
     localparam int NUM_TILES = 4;     // number of moving tiles
+    localparam int TILE_SPACING = 120; // distance between new tiles
 
     localparam logic [1:0] IDLE = 2'd0;
     localparam logic [1:0] PLAYING = 2'd1;
@@ -35,6 +36,7 @@ module tile_controller (
     logic [10:0] tile_y [0:NUM_TILES-1];       // tile positions
     logic [1:0] tile_column [0:NUM_TILES-1];  // tile columns
     logic tile_hit [0:NUM_TILES-1];           // completed tiles
+    logic tile_active [0:NUM_TILES-1];        // tiles released onto the screen
     logic initialized = 1'b0;
 
     logic [10:0] tile_left, tile_right;
@@ -49,6 +51,8 @@ module tile_controller (
     logic start_prev = 1'b0;
     logic start_press;
     logic correct_hit;
+    logic [15:0] random_bits = 16'hACE1;
+    logic [1:0] random_column;
 
     assign button_press = {btnl, btnc, btnr} & ~buttons_prev;
     assign start_press = btnu & ~start_prev;
@@ -60,6 +64,17 @@ module tile_controller (
                          (tile_y[next_tile] < HIT_ZONE_Y);
 
     //------------------------------------------------------------------
+    // select a pseudorandom column
+    //------------------------------------------------------------------
+    always_comb begin : pickcolumn
+        case (random_bits[2:0])
+            3'd0, 3'd3, 3'd6: random_column = 2'd0;
+            3'd1, 3'd4, 3'd7: random_column = 2'd1;
+            default: random_column = 2'd2;
+        endcase
+    end
+
+    //------------------------------------------------------------------
     // determine the next tile that needs to be pressed
     //------------------------------------------------------------------
     always_comb begin : nexttile
@@ -69,7 +84,8 @@ module tile_controller (
         next_button = 3'b000;
 
         for (integer i = 0; i < NUM_TILES; i = i + 1) begin
-            if (!tile_hit[i] && (!next_valid || (tile_y[i] > next_y))) begin
+            if (tile_active[i] && !tile_hit[i] &&
+                (!next_valid || (tile_y[i] > next_y))) begin
                 next_tile = i[1:0];
                 next_y = tile_y[i];
                 next_valid = 1'b1;
@@ -94,49 +110,50 @@ module tile_controller (
 
         buttons_prev <= {btnl, btnc, btnr};
         start_prev <= btnu;
+        random_bits <= {random_bits[14:0],
+                        random_bits[15] ^ random_bits[13] ^
+                        random_bits[12] ^ random_bits[10]};
 
         if (!initialized || ((game_state != PLAYING) && start_press)) begin
             initialized <= 1'b1;
             game_state <= (start_press) ? PLAYING : IDLE;
 
-            // four tiles separated by 120 pixels
-            tile_y[0] <= 11'd360;
-            tile_y[1] <= 11'd240;
-            tile_y[2] <= 11'd120;
-            tile_y[3] <= 11'd0;
-
-            tile_column[0] <= 2'd1; // center
-            tile_column[1] <= 2'd0; // left
-            tile_column[2] <= 2'd2; // right
-            tile_column[3] <= 2'd1; // center
-
+            // begin with one tile at the top; release the others later
             for (integer i = 0; i < NUM_TILES; i = i + 1) begin
+                tile_y[i] <= '0;
+                tile_column[i] <= random_column;
                 tile_hit[i] <= 1'b0;
+                tile_active[i] <= (i == 0);
             end
             score <= '0;
         end
         else if (game_state == PLAYING) begin
             for (integer i = 0; i < NUM_TILES; i = i + 1) begin
-                if (tile_y[i] >= SCREEN_H) begin
-                    tile_y[i] <= '0;
-                    tile_hit[i] <= 1'b0;
+                if (tile_active[i]) begin
+                    if (tile_y[i] >= SCREEN_H) begin
+                        tile_y[i] <= '0;
+                        tile_hit[i] <= 1'b0;
+                        tile_column[i] <= random_column;
+                    end
+                    else begin
+                        tile_y[i] <= tile_y[i] + tile_speed;
+                    end
 
-                    // select the next column when the tile resets
-                    case (tile_column[i])
-                        2'd0: tile_column[i] <= 2'd1;
-                        2'd1: tile_column[i] <= 2'd2;
-                        default: tile_column[i] <= 2'd0;
-                    endcase
+                    // missed tile when its top reaches the hit zone
+                    if (!tile_hit[i] && (tile_y[i] < HIT_ZONE_Y) &&
+                        (tile_y[i] + tile_speed >= HIT_ZONE_Y) &&
+                        !(correct_hit && (next_tile == i[1:0]))) begin
+                        game_state <= GAME_OVER;
+                    end
                 end
-                else begin
-                    tile_y[i] <= tile_y[i] + tile_speed;
-                end
+            end
 
-                // missed tile when its top reaches the hit zone
-                if (!tile_hit[i] && (tile_y[i] < HIT_ZONE_Y) &&
-                    (tile_y[i] + tile_speed >= HIT_ZONE_Y) &&
-                    !(correct_hit && (next_tile == i[1:0]))) begin
-                    game_state <= GAME_OVER;
+            // release each tile once the previous tile has moved away
+            for (integer i = 1; i < NUM_TILES; i = i + 1) begin
+                if (!tile_active[i] && tile_active[i-1] &&
+                    (tile_y[i-1] >= TILE_SPACING)) begin
+                    tile_active[i] <= 1'b1;
+                    tile_column[i] <= random_column;
                 end
             end
 
@@ -208,7 +225,7 @@ module tile_controller (
                 end
             endcase
 
-            if (!tile_hit[i] &&
+            if (tile_active[i] && !tile_hit[i] &&
                 (pixel_col >= tile_left) &&
                 (pixel_col < tile_right) &&
                 (pixel_row >= tile_y[i]) &&
