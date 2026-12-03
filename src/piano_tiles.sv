@@ -10,6 +10,7 @@ module piano_tiles (
     input  logic        btnl,
     input  logic        btnr,
     input  logic        btn0,
+    input  logic        btnu,
 
     output logic [7:0]  SEG7_anode,   // anodes of four 7-seg displays
     output logic [6:0]  SEG7_seg
@@ -49,6 +50,7 @@ module piano_tiles (
         .btnl     (btnl),
         .btnc     (btn0),
         .btnr     (btnr),
+        .btnu     (btnu),
         .pixel_row(S_pixel_row),
         .pixel_col(S_pixel_col),
         .red      (S_red),

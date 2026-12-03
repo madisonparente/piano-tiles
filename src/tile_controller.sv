@@ -4,6 +4,7 @@ module tile_controller (
     input  logic        btnl,
     input  logic        btnc,
     input  logic        btnr,
+    input  logic        btnu,
     input  logic [10:0] pixel_row,
     input  logic [10:0] pixel_col,
 
@@ -25,6 +26,12 @@ module tile_controller (
     localparam int HIT_ZONE_Y = 500;  // start of hit zone
     localparam int NUM_TILES = 4;     // number of moving tiles
 
+    localparam logic [1:0] IDLE = 2'd0;
+    localparam logic [1:0] PLAYING = 2'd1;
+    localparam logic [1:0] GAME_OVER = 2'd2;
+
+    logic [1:0] game_state = IDLE;
+
     logic [10:0] tile_y [0:NUM_TILES-1];       // tile positions
     logic [1:0] tile_column [0:NUM_TILES-1];  // tile columns
     logic tile_hit [0:NUM_TILES-1];           // completed tiles
@@ -39,9 +46,18 @@ module tile_controller (
     logic [1:0] next_tile;
     logic [10:0] next_y;
     logic next_valid;
-    logic wrong_press = 1'b0;
+    logic start_prev = 1'b0;
+    logic start_press;
+    logic correct_hit;
 
     assign button_press = {btnl, btnc, btnr} & ~buttons_prev;
+    assign start_press = btnu & ~start_prev;
+
+    assign correct_hit = (button_press != 3'b000) &&
+                         (button_press == next_button) &&
+                         (next_button != 3'b000) &&
+                         (tile_y[next_tile] + TILE_H > HIT_ZONE_Y) &&
+                         (tile_y[next_tile] < HIT_ZONE_Y);
 
     //------------------------------------------------------------------
     // determine the next tile that needs to be pressed
@@ -77,9 +93,12 @@ module tile_controller (
     always_ff @(posedge v_sync) begin : mtile
 
         buttons_prev <= {btnl, btnc, btnr};
+        start_prev <= btnu;
 
-        if (!initialized) begin
+        if (!initialized || ((game_state != PLAYING) && start_press)) begin
             initialized <= 1'b1;
+            game_state <= (start_press) ? PLAYING : IDLE;
+
             // four tiles separated by 120 pixels
             tile_y[0] <= 11'd360;
             tile_y[1] <= 11'd240;
@@ -95,9 +114,8 @@ module tile_controller (
                 tile_hit[i] <= 1'b0;
             end
             score <= '0;
-            wrong_press <= 1'b0;
         end
-        else begin
+        else if (game_state == PLAYING) begin
             for (integer i = 0; i < NUM_TILES; i = i + 1) begin
                 if (tile_y[i] >= SCREEN_H) begin
                     tile_y[i] <= '0;
@@ -113,44 +131,46 @@ module tile_controller (
                 else begin
                     tile_y[i] <= tile_y[i] + tile_speed;
                 end
-            end
 
-            // reset the incorrect press indication at the start of a cycle
-            if (tile_y[0] >= SCREEN_H) begin
-                wrong_press <= 1'b0;
-            end
-
-            if (!wrong_press && (button_press != 3'b000) &&
-                (next_button != 3'b000)) begin
-                if (button_press != next_button) begin
-                    wrong_press <= 1'b1;
+                // missed tile when its top reaches the hit zone
+                if (!tile_hit[i] && (tile_y[i] < HIT_ZONE_Y) &&
+                    (tile_y[i] + tile_speed >= HIT_ZONE_Y) &&
+                    !(correct_hit && (next_tile == i[1:0]))) begin
+                    game_state <= GAME_OVER;
                 end
-                else if ((tile_y[next_tile] + TILE_H > HIT_ZONE_Y) &&
-                         (tile_y[next_tile] < HIT_ZONE_Y)) begin
-                    tile_hit[next_tile] <= 1'b1;
+            end
 
-                    // increment the decimal score for a successful hit
-                    if (score[3:0] != 4'd9) begin
-                        score[3:0] <= score[3:0] + 4'd1;
+            // incorrect button ends the game
+            if ((button_press != 3'b000) &&
+                (next_button != 3'b000) &&
+                (button_press != next_button)) begin
+                game_state <= GAME_OVER;
+            end
+
+            if (correct_hit) begin
+                tile_hit[next_tile] <= 1'b1;
+
+                // increment the decimal score for a successful hit
+                if (score[3:0] != 4'd9) begin
+                    score[3:0] <= score[3:0] + 4'd1;
+                end
+                else begin
+                    score[3:0] <= 4'd0;
+                    if (score[7:4] != 4'd9) begin
+                        score[7:4] <= score[7:4] + 4'd1;
                     end
                     else begin
-                        score[3:0] <= 4'd0;
-                        if (score[7:4] != 4'd9) begin
-                            score[7:4] <= score[7:4] + 4'd1;
+                        score[7:4] <= 4'd0;
+                        if (score[11:8] != 4'd9) begin
+                            score[11:8] <= score[11:8] + 4'd1;
                         end
                         else begin
-                            score[7:4] <= 4'd0;
-                            if (score[11:8] != 4'd9) begin
-                                score[11:8] <= score[11:8] + 4'd1;
+                            score[11:8] <= 4'd0;
+                            if (score[15:12] != 4'd9) begin
+                                score[15:12] <= score[15:12] + 4'd1;
                             end
                             else begin
-                                score[11:8] <= 4'd0;
-                                if (score[15:12] != 4'd9) begin
-                                    score[15:12] <= score[15:12] + 4'd1;
-                                end
-                                else begin
-                                    score[15:12] <= 4'd0;
-                                end
+                                score[15:12] <= 4'd0;
                             end
                         end
                     end
@@ -222,10 +242,15 @@ module tile_controller (
 
         // hit zone color
         if ((pixel_row >= HIT_ZONE_Y) && (pixel_row < SCREEN_H)) begin
-            if (wrong_press) begin
+            if (game_state == GAME_OVER) begin
                 red   = 4'hF;
                 green = 4'h4;
                 blue  = 4'h4;
+            end
+            else if (game_state == IDLE) begin
+                red   = 4'h8;
+                green = 4'hC;
+                blue  = 4'hF;
             end
             else begin
                 red   = 4'hC;
