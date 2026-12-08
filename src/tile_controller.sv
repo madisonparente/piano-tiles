@@ -5,13 +5,15 @@ module tile_controller (
     input  logic        btnc,
     input  logic        btnr,
     input  logic        btnu,
+    input  logic [15:13] SW,          // difficulty switches
     input  logic [10:0] pixel_row,
     input  logic [10:0] pixel_col,
 
     output logic [3:0] red,
     output logic [3:0] green,
     output logic [3:0] blue,
-    output logic [15:0] score
+    output logic [15:0] score,
+    output logic [1:0] difficulty
 );
 
     localparam int SCREEN_W = 800;    // screen width
@@ -53,6 +55,7 @@ module tile_controller (
     logic correct_hit;
     logic [15:0] random_bits = 16'hACE1;
     logic [1:0] random_column;
+    logic [1:0] difficulty_choice;
     logic [3:0] home_red, home_green, home_blue;
 
     //------------------------------------------------------------------
@@ -61,6 +64,7 @@ module tile_controller (
     start_screen home (
         .pixel_row (pixel_row),
         .pixel_col (pixel_col),
+        .difficulty(difficulty_choice),
         .red       (home_red),
         .green     (home_green),
         .blue      (home_blue)
@@ -68,6 +72,20 @@ module tile_controller (
 
     assign button_press = {btnl, btnc, btnr} & ~buttons_prev;
     assign start_press = btnu & ~start_prev;
+
+    //------------------------------------------------------------------
+    // select difficulty from slide switches
+    //------------------------------------------------------------------
+    always_comb begin : pickdifficulty
+        if (SW[13])
+            difficulty_choice = 2'd2; // hard
+        else if (SW[14])
+            difficulty_choice = 2'd1; // medium
+        else if (SW[15])
+            difficulty_choice = 2'd0; // easy
+        else
+            difficulty_choice = 2'd0; // default to easy
+    end
 
     assign correct_hit = (button_press != 3'b000) &&
                          (button_press == next_button) &&
@@ -129,6 +147,7 @@ module tile_controller (
         if (!initialized || ((game_state != PLAYING) && start_press)) begin
             initialized <= 1'b1;
             game_state <= (start_press) ? PLAYING : IDLE;
+            difficulty <= difficulty_choice;
 
             // begin with one tile at the top; release the others later
             for (integer i = 0; i < NUM_TILES; i = i + 1) begin

@@ -11,6 +11,7 @@ module piano_tiles (
     input  logic        btnr,
     input  logic        btn0,
     input  logic        btnu,
+    input  logic [15:13] SW,          // difficulty switches
 
     output logic [7:0]  SEG7_anode,   // anodes of four 7-seg displays
     output logic [6:0]  SEG7_seg
@@ -21,7 +22,8 @@ module piano_tiles (
     // internal signals to connect modules
     logic [3:0] S_red, S_green, S_blue;
     logic S_vsync;
-    logic [10:0] S_tile_speed = 11'd4; // pixels per frame
+    logic [10:0] S_tile_speed;      // pixels per frame
+    logic [1:0] S_difficulty;
 
     logic [10:0] S_pixel_row;
     logic [10:0] S_pixel_col;
@@ -42,6 +44,18 @@ module piano_tiles (
     assign led_mpx = count[19:17]; // 7-seg multiplexing clock
 
     //------------------------------------------------------------------
+    // set the movement speed based on the selected difficulty
+    //------------------------------------------------------------------
+    always_comb begin : speedcontrol
+        case (S_difficulty)
+            2'd0: S_tile_speed = 11'd2; // easy
+            2'd1: S_tile_speed = 11'd4; // medium
+            2'd2: S_tile_speed = 11'd6; // hard
+            default: S_tile_speed = 11'd2;
+        endcase
+    end
+
+    //------------------------------------------------------------------
     // instantiate tile controller
     //------------------------------------------------------------------
     tile_controller tiles (
@@ -51,6 +65,8 @@ module piano_tiles (
         .btnc     (btn0),
         .btnr     (btnr),
         .btnu     (btnu),
+        .SW       (SW),
+        .difficulty(S_difficulty),
         .pixel_row(S_pixel_row),
         .pixel_col(S_pixel_col),
         .red      (S_red),

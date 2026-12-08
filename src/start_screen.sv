@@ -1,6 +1,7 @@
 module start_screen (
     input  logic [10:0] pixel_row,
     input  logic [10:0] pixel_col,
+    input  logic [1:0] difficulty,
 
     output logic [3:0] red,
     output logic [3:0] green,
@@ -10,15 +11,17 @@ module start_screen (
     localparam int TITLE_X = 136;
     localparam int TITLE_Y = 150;
     localparam int PROMPT_X = 196;
-    localparam int PROMPT_Y = 430;
+    localparam int PROMPT_Y = 472;
+    localparam int DIFFICULTY_Y = 404;
 
     logic [10:0] text_x, text_y;
     logic [4:0] letter_position;
     logic [2:0] dot_col, dot_row;
     logic [7:0] letter;
     logic [34:0] letter_pixels;
-    logic title_area, prompt_area;
-    logic title_on, prompt_on;
+    logic title_area, prompt_area, difficulty_area;
+    logic title_on, prompt_on, difficulty_on;
+    logic [10:0] difficulty_x;
     logic key_on;
 
     //------------------------------------------------------------------
@@ -34,8 +37,13 @@ module start_screen (
         letter_pixels = '0;
         title_area = 1'b0;
         prompt_area = 1'b0;
+        difficulty_area = 1'b0;
         title_on = 1'b0;
         prompt_on = 1'b0;
+        difficulty_on = 1'b0;
+        difficulty_x = 11'd352;
+        if (difficulty == 2'd1)
+            difficulty_x = 11'd328;
 
         if ((pixel_col >= TITLE_X) && (pixel_col < TITLE_X + 528) &&
             (pixel_row >= TITLE_Y) && (pixel_row < TITLE_Y + 56)) begin
@@ -58,6 +66,49 @@ module start_screen (
                 5'd9: letter = "E";
                 5'd10: letter = "S";
                 default: letter = " ";
+            endcase
+        end
+        else if ((pixel_col >= difficulty_x) &&
+                 (pixel_col < difficulty_x + 144) &&
+                 (pixel_row >= DIFFICULTY_Y) &&
+                 (pixel_row < DIFFICULTY_Y + 28)) begin
+            difficulty_area = 1'b1;
+            text_x = pixel_col - difficulty_x;
+            text_y = pixel_row - DIFFICULTY_Y;
+            letter_position = text_x / 24;
+            dot_col = (text_x % 24) / 4;
+            dot_row = text_y / 4;
+
+            case (difficulty)
+                2'd0: begin
+                    case (letter_position)
+                        5'd0: letter = "E";
+                        5'd1: letter = "A";
+                        5'd2: letter = "S";
+                        5'd3: letter = "Y";
+                        default: letter = " ";
+                    endcase
+                end
+                2'd1: begin
+                    case (letter_position)
+                        5'd0: letter = "M";
+                        5'd1: letter = "E";
+                        5'd2: letter = "D";
+                        5'd3: letter = "I";
+                        5'd4: letter = "U";
+                        5'd5: letter = "M";
+                        default: letter = " ";
+                    endcase
+                end
+                default: begin
+                    case (letter_position)
+                        5'd0: letter = "H";
+                        5'd1: letter = "A";
+                        5'd2: letter = "R";
+                        5'd3: letter = "D";
+                        default: letter = " ";
+                    endcase
+                end
             endcase
         end
         else if ((pixel_col >= PROMPT_X) && (pixel_col < PROMPT_X + 408) &&
@@ -91,9 +142,12 @@ module start_screen (
         // five-by-seven pixel characters
         case (letter)
             "A": letter_pixels = 35'b01110_10001_10001_11111_10001_10001_10001;
+            "D": letter_pixels = 35'b11110_10001_10001_10001_10001_10001_11110;
             "E": letter_pixels = 35'b11111_10000_10000_11110_10000_10000_11111;
+            "H": letter_pixels = 35'b10001_10001_10001_11111_10001_10001_10001;
             "I": letter_pixels = 35'b11111_00100_00100_00100_00100_00100_11111;
             "L": letter_pixels = 35'b10000_10000_10000_10000_10000_10000_11111;
+            "M": letter_pixels = 35'b10001_11011_10101_10101_10001_10001_10001;
             "N": letter_pixels = 35'b10001_11001_10101_10011_10001_10001_10001;
             "O": letter_pixels = 35'b01110_10001_10001_10001_10001_10001_01110;
             "P": letter_pixels = 35'b11110_10001_10001_11110_10000_10000_10000;
@@ -101,6 +155,7 @@ module start_screen (
             "S": letter_pixels = 35'b01111_10000_10000_01110_00001_00001_11110;
             "T": letter_pixels = 35'b11111_00100_00100_00100_00100_00100_00100;
             "U": letter_pixels = 35'b10001_10001_10001_10001_10001_10001_01110;
+            "Y": letter_pixels = 35'b10001_10001_01010_00100_00100_00100_00100;
             default: letter_pixels = '0;
         endcase
 
@@ -108,6 +163,7 @@ module start_screen (
             if (letter_pixels[34 - (dot_row * 5 + dot_col)]) begin
                 title_on = title_area;
                 prompt_on = prompt_area;
+                difficulty_on = difficulty_area;
             end
         end
     end
@@ -143,6 +199,13 @@ module start_screen (
             red   = 4'hF;
             green = 4'hF;
             blue  = 4'hF;
+        end
+
+        // selected difficulty
+        if (difficulty_on) begin
+            red   = 4'h6;
+            green = 4'hF;
+            blue  = 4'hA;
         end
 
         // start instruction
