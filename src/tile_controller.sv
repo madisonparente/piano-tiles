@@ -53,6 +53,18 @@ module tile_controller (
     logic correct_hit;
     logic [15:0] random_bits = 16'hACE1;
     logic [1:0] random_column;
+    logic [3:0] home_red, home_green, home_blue;
+
+    //------------------------------------------------------------------
+    // home screen graphics
+    //------------------------------------------------------------------
+    start_screen home (
+        .pixel_row (pixel_row),
+        .pixel_col (pixel_col),
+        .red       (home_red),
+        .green     (home_green),
+        .blue      (home_blue)
+    );
 
     assign button_press = {btnl, btnc, btnr} & ~buttons_prev;
     assign start_press = btnu & ~start_prev;
@@ -288,6 +300,13 @@ module tile_controller (
             red   = 4'h0;
             green = 4'h0;
             blue  = 4'h0;
+        end
+
+        // show the home screen before gameplay begins
+        if (game_state == IDLE) begin
+            red   = home_red;
+            green = home_green;
+            blue  = home_blue;
         end
 
     end
