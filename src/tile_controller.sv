@@ -5,6 +5,7 @@ module tile_controller (
     input  logic        btnc,
     input  logic        btnr,
     input  logic        btnu,
+    input  logic        btnd,
     input  logic [15:13] SW,          // difficulty switches
     input  logic [10:0] pixel_row,
     input  logic [10:0] pixel_col,
@@ -52,6 +53,8 @@ module tile_controller (
     logic next_valid;
     logic start_prev = 1'b0;
     logic start_press;
+    logic back_prev = 1'b0;
+    logic back_press;
     logic correct_hit;
     logic [15:0] random_bits = 16'hACE1;
     logic [1:0] random_column;
@@ -72,6 +75,7 @@ module tile_controller (
 
     assign button_press = {btnl, btnc, btnr} & ~buttons_prev;
     assign start_press = btnu & ~start_prev;
+    assign back_press = btnd & ~back_prev;
 
     //------------------------------------------------------------------
     // select difficulty from slide switches
@@ -140,13 +144,15 @@ module tile_controller (
 
         buttons_prev <= {btnl, btnc, btnr};
         start_prev <= btnu;
+        back_prev <= btnd;
         random_bits <= {random_bits[14:0],
                         random_bits[15] ^ random_bits[13] ^
                         random_bits[12] ^ random_bits[10]};
 
-        if (!initialized || ((game_state != PLAYING) && start_press)) begin
+        if (!initialized || ((game_state != PLAYING) && start_press) ||
+            ((game_state != IDLE) && back_press)) begin
             initialized <= 1'b1;
-            game_state <= (start_press) ? PLAYING : IDLE;
+            game_state <= (back_press) ? IDLE : (start_press ? PLAYING : IDLE);
             difficulty <= difficulty_choice;
 
             // begin with one tile at the top; release the others later

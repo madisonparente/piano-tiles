@@ -11,6 +11,7 @@ module piano_tiles (
     input  logic        btnr,
     input  logic        btn0,
     input  logic        btnu,
+    input  logic        btnd,
     input  logic [15:13] SW,          // difficulty switches
 
     output logic [7:0]  SEG7_anode,   // anodes of four 7-seg displays
@@ -65,6 +66,7 @@ module piano_tiles (
         .btnc     (btn0),
         .btnr     (btnr),
         .btnu     (btnu),
+        .btnd     (btnd),
         .SW       (SW),
         .difficulty(S_difficulty),
         .pixel_row(S_pixel_row),
