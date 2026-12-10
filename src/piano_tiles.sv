@@ -15,7 +15,12 @@ module piano_tiles (
     input  logic [15:13] SW,          // difficulty switches
 
     output logic [7:0]  SEG7_anode,   // anodes of four 7-seg displays
-    output logic [6:0]  SEG7_seg
+    output logic [6:0]  SEG7_seg,
+
+    output logic        dac_MCLK,
+    output logic        dac_LRCK,
+    output logic        dac_SCLK,
+    output logic        dac_SDIN
 );
 
     logic pxl_clk;             // VGA pixel clock
@@ -29,6 +34,8 @@ module piano_tiles (
     logic [10:0] S_pixel_row;
     logic [10:0] S_pixel_col;
     logic [15:0] S_score;              // current game score
+    logic [13:0] S_note_pitch;
+    logic S_note_enable;
 
     logic [20:0] count = '0;
 
@@ -74,7 +81,22 @@ module piano_tiles (
         .red      (S_red),
         .green    (S_green),
         .blue     (S_blue),
-        .score    (S_score)
+        .score    (S_score),
+        .note_pitch(S_note_pitch),
+        .note_enable(S_note_enable)
+    );
+
+    //------------------------------------------------------------------
+    // Generate audio for each correctly pressed tile.
+    //------------------------------------------------------------------
+    audio_controller audio (
+        .clk_in     (clk_in),
+        .note_pitch (S_note_pitch),
+        .note_enable(S_note_enable),
+        .dac_MCLK   (dac_MCLK),
+        .dac_LRCK   (dac_LRCK),
+        .dac_SCLK   (dac_SCLK),
+        .dac_SDIN   (dac_SDIN)
     );
 
     //------------------------------------------------------------------

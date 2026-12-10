@@ -14,7 +14,9 @@ module tile_controller (
     output logic [3:0] green,
     output logic [3:0] blue,
     output logic [15:0] score,
-    output logic [1:0] difficulty
+    output logic [1:0] difficulty,
+    output logic [13:0] note_pitch,
+    output logic        note_enable
 );
 
     localparam int SCREEN_W = 800;    // screen width
@@ -49,6 +51,8 @@ module tile_controller (
     logic tile_active [0:NUM_TILES-1];        // tiles released onto the screen
     logic [1:0] tile_type [0:NUM_TILES-1];   // normal, hold or double
     logic [1:0] tile_column2 [0:NUM_TILES-1]; // second column for a double tile
+    logic [5:0] tile_note [0:NUM_TILES-1];  // song note assigned to each tile
+    logic [5:0] song_next_index = 6'd1;     // next note to assign
     logic initialized = 1'b0;
 
     logic [10:0] tile_left, tile_right;
@@ -84,6 +88,25 @@ module tile_controller (
     logic [3:0] home_red, home_green, home_blue;
     logic [15:0] score_next;
     logic [4:0] ones_total;
+    logic [13:0] song_pitch;
+    logic [7:0] song_frames;
+    logic [5:0] song_length;
+    logic [7:0] audio_frames = '0;
+    logic audio_on = 1'b0;
+    logic audio_hold = 1'b0;
+
+    assign note_enable = (game_state == PLAYING) && audio_on;
+
+    //------------------------------------------------------------------
+    // Look up the note assigned to the next tile.
+    //------------------------------------------------------------------
+    song_rom song (
+        .difficulty (difficulty),
+        .note_index (tile_note[next_tile]),
+        .pitch      (song_pitch),
+        .note_frames(song_frames),
+        .song_length(song_length)
+    );
 
     //------------------------------------------------------------------
     // home screen graphics
@@ -277,6 +300,7 @@ module tile_controller (
                 tile_y[i] <= '0;
                 tile_column[i] <= random_column;
                 tile_column2[i] <= random_column2;
+                tile_note[i] <= 6'd0;
                 // first tile is normal; later tiles introduce difficulty types
                 tile_type[i] <= NORMAL;
                 if (difficulty_choice == 2'd1 && i == 1)
@@ -294,8 +318,26 @@ module tile_controller (
             double_pressed <= 3'b000;
             double_timer <= '0;
             score <= '0;
+            song_next_index <= 6'd1;
+            note_pitch <= '0;
+            audio_frames <= '0;
+            audio_on <= 1'b0;
+            audio_hold <= 1'b0;
         end
         else if (game_state == PLAYING) begin
+            // Time ordinary notes in VGA frames. Hold notes play until released.
+            if (!audio_hold && (audio_frames != 8'd0)) begin
+                audio_frames <= audio_frames - 8'd1;
+                if (audio_frames == 8'd1)
+                    audio_on <= 1'b0;
+            end
+
+            if (hold_begin) begin
+                note_pitch <= song_pitch;
+                audio_on <= 1'b1;
+                audio_hold <= 1'b1;
+            end
+
             for (integer i = 0; i < NUM_TILES; i = i + 1) begin
                 if (tile_active[i]) begin
                     if (tile_y[i] >= SCREEN_H) begin
@@ -327,6 +369,11 @@ module tile_controller (
                         tile_active[i] <= 1'b1;
                         tile_column[i] <= random_column;
                         tile_column2[i] <= random_column2;
+                        tile_note[i] <= song_next_index;
+                        if (song_next_index == song_length - 6'd1)
+                            song_next_index <= 6'd0;
+                        else
+                            song_next_index <= song_next_index + 6'd1;
                     end
                 end
                 else if (!tile_active[i] && tile_active[i-1] &&
@@ -336,6 +383,11 @@ module tile_controller (
                     tile_active[i] <= 1'b1;
                     tile_column[i] <= random_column;
                     tile_column2[i] <= random_column2;
+                    tile_note[i] <= song_next_index;
+                    if (song_next_index == song_length - 6'd1)
+                        song_next_index <= 6'd0;
+                    else
+                        song_next_index <= song_next_index + 6'd1;
                 end
             end
 
@@ -380,6 +432,19 @@ module tile_controller (
                 hold_active <= 1'b0;
                 double_pressed <= 3'b000;
                 double_timer <= '0;
+
+                // Start a short note, or end the held note on completion.
+                if (tile_type[next_tile] == HOLD) begin
+                    audio_on <= 1'b0;
+                    audio_hold <= 1'b0;
+                    audio_frames <= '0;
+                end
+                else begin
+                    note_pitch <= song_pitch;
+                    audio_frames <= song_frames;
+                    audio_on <= 1'b1;
+                    audio_hold <= 1'b0;
+                end
 
                 // count both tiles in a completed double tile
                 score <= score_next;
