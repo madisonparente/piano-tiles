@@ -98,6 +98,8 @@ module tile_controller (
     logic [1:0] difficulty_choice;
     logic [3:0] home_red, home_green, home_blue;
     logic [3:0] complete_red, complete_green, complete_blue;
+    logic [3:0] failure_red, failure_green, failure_blue;
+    logic failure_overlay_on;
     logic [10:0] move_speed;
     logic wrong_note_started = 1'b0;
     logic [15:0] score_next;
@@ -171,6 +173,18 @@ module tile_controller (
         .red(complete_red),
         .green(complete_green),
         .blue(complete_blue)
+    );
+
+    //------------------------------------------------------------------
+    // failure message displayed over the stopped game
+    //------------------------------------------------------------------
+    failure_overlay failed (
+        .pixel_row (pixel_row),
+        .pixel_col (pixel_col),
+        .overlay_on(failure_overlay_on),
+        .red       (failure_red),
+        .green     (failure_green),
+        .blue      (failure_blue)
     );
 
     //------------------------------------------------------------------
@@ -713,6 +727,11 @@ module tile_controller (
             red   = complete_red;
             green = complete_green;
             blue  = complete_blue;
+        end
+        else if ((game_state == GAME_OVER) && failure_overlay_on) begin
+            red   = failure_red;
+            green = failure_green;
+            blue  = failure_blue;
         end
 
     end
