@@ -22,6 +22,7 @@ module start_screen (
     logic title_area, prompt_area, difficulty_area;
     logic title_on, prompt_on, difficulty_on;
     logic [10:0] difficulty_x;
+    logic [10:0] difficulty_width;
     logic key_on;
 
     //------------------------------------------------------------------
@@ -42,8 +43,13 @@ module start_screen (
         prompt_on = 1'b0;
         difficulty_on = 1'b0;
         difficulty_x = 11'd352;
+        difficulty_width = 11'd144;
         if (difficulty == 2'd1)
             difficulty_x = 11'd328;
+        else if (difficulty == 2'd3) begin
+            difficulty_x = 11'd196;
+            difficulty_width = 11'd408;
+        end
 
         if ((pixel_col >= TITLE_X) && (pixel_col < TITLE_X + 528) &&
             (pixel_row >= TITLE_Y) && (pixel_row < TITLE_Y + 56)) begin
@@ -69,7 +75,7 @@ module start_screen (
             endcase
         end
         else if ((pixel_col >= difficulty_x) &&
-                 (pixel_col < difficulty_x + 144) &&
+                 (pixel_col < difficulty_x + difficulty_width) &&
                  (pixel_row >= DIFFICULTY_Y) &&
                  (pixel_row < DIFFICULTY_Y + 28)) begin
             difficulty_area = 1'b1;
@@ -100,7 +106,7 @@ module start_screen (
                         default: letter = " ";
                     endcase
                 end
-                default: begin
+                2'd2: begin
                     case (letter_position)
                         5'd0: letter = "H";
                         5'd1: letter = "A";
@@ -109,9 +115,31 @@ module start_screen (
                         default: letter = " ";
                     endcase
                 end
+                default: begin
+                    case (letter_position)
+                        5'd0: letter = "S";
+                        5'd1: letter = "E";
+                        5'd2: letter = "L";
+                        5'd3: letter = "E";
+                        5'd4: letter = "C";
+                        5'd5: letter = "T";
+                        5'd7: letter = "D";
+                        5'd8: letter = "I";
+                        5'd9: letter = "F";
+                        5'd10: letter = "F";
+                        5'd11: letter = "I";
+                        5'd12: letter = "C";
+                        5'd13: letter = "U";
+                        5'd14: letter = "L";
+                        5'd15: letter = "T";
+                        5'd16: letter = "Y";
+                        default: letter = " ";
+                    endcase
+                end
             endcase
         end
-        else if ((pixel_col >= PROMPT_X) && (pixel_col < PROMPT_X + 408) &&
+        else if ((difficulty != 2'd3) &&
+                 (pixel_col >= PROMPT_X) && (pixel_col < PROMPT_X + 408) &&
                  (pixel_row >= PROMPT_Y) && (pixel_row < PROMPT_Y + 28)) begin
             prompt_area = 1'b1;
             text_x = pixel_col - PROMPT_X;
@@ -142,8 +170,10 @@ module start_screen (
         // five-by-seven pixel characters
         case (letter)
             "A": letter_pixels = 35'b01110_10001_10001_11111_10001_10001_10001;
+            "C": letter_pixels = 35'b01111_10000_10000_10000_10000_10000_01111;
             "D": letter_pixels = 35'b11110_10001_10001_10001_10001_10001_11110;
             "E": letter_pixels = 35'b11111_10000_10000_11110_10000_10000_11111;
+            "F": letter_pixels = 35'b11111_10000_10000_11110_10000_10000_10000;
             "H": letter_pixels = 35'b10001_10001_10001_11111_10001_10001_10001;
             "I": letter_pixels = 35'b11111_00100_00100_00100_00100_00100_11111;
             "L": letter_pixels = 35'b10000_10000_10000_10000_10000_10000_11111;
@@ -201,11 +231,30 @@ module start_screen (
             blue  = 4'hF;
         end
 
-        // selected difficulty
+        // difficulty selection text
         if (difficulty_on) begin
-            red   = 4'h6;
-            green = 4'hF;
-            blue  = 4'hA;
+            case (difficulty)
+                2'd0: begin             // easy: green
+                    red   = 4'h4;
+                    green = 4'hF;
+                    blue  = 4'h6;
+                end
+                2'd1: begin             // medium: yellow
+                    red   = 4'hF;
+                    green = 4'hD;
+                    blue  = 4'h2;
+                end
+                2'd2: begin             // hard: red
+                    red   = 4'hF;
+                    green = 4'h4;
+                    blue  = 4'h4;
+                end
+                default: begin          // select difficulty
+                    red   = 4'h8;
+                    green = 4'hD;
+                    blue  = 4'hF;
+                end
+            endcase
         end
 
         // start instruction
