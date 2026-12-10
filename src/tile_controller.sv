@@ -60,7 +60,10 @@ module tile_controller (
     logic [1:0] song_round = 2'd0;          // number of completed playthroughs
     logic [1:0] assigned_round = 2'd0;      // playthrough being assigned
     logic song_generation_done = 1'b0;     // all three songs assigned
-    logic [4:0] speed_frame = '0;          // fractional speed timing
+    logic [4:0] speed_fraction = '0;       // remaining fractional movement
+    logic [4:0] fraction_step;
+    logic [5:0] fraction_total;
+    logic [1:0] whole_extra;
     logic initialized = 1'b0;
 
     logic [10:0] tile_left, tile_right;
@@ -109,38 +112,43 @@ module tile_controller (
     assign note_enable = audio_on;
 
     //------------------------------------------------------------------
-    // Increase movement by 15 percent of the starting speed each round.
-    // Use a 20-frame counter to represent fractional pixels per frame.
+    // Spread fractional movement evenly across video frames.
+    // Each 20 fractional units corresponds to one additional pixel.
     //------------------------------------------------------------------
     always_comb begin : roundspeed
-        move_speed = tile_speed;
+        fraction_step = 5'd0;
+        whole_extra = 2'd0;
+
         case (difficulty)
             2'd0: begin
-                if (song_round == 2'd1 && speed_frame < 5'd6)
-                    move_speed = tile_speed + 11'd1;
-                else if (song_round == 2'd2 && speed_frame < 5'd12)
-                    move_speed = tile_speed + 11'd1;
+                if (song_round == 2'd1)
+                    fraction_step = 5'd6;
+                else if (song_round == 2'd2)
+                    fraction_step = 5'd12;
             end
             2'd1: begin
-                if (song_round == 2'd1 && speed_frame < 5'd12)
-                    move_speed = tile_speed + 11'd1;
+                if (song_round == 2'd1)
+                    fraction_step = 5'd12;
                 else if (song_round == 2'd2) begin
-                    move_speed = tile_speed + 11'd1;
-                    if (speed_frame < 5'd4)
-                        move_speed = tile_speed + 11'd2;
+                    whole_extra = 2'd1;
+                    fraction_step = 5'd4;
                 end
             end
             2'd2: begin
-                if (song_round == 2'd1 && speed_frame < 5'd18)
-                    move_speed = tile_speed + 11'd1;
+                if (song_round == 2'd1)
+                    fraction_step = 5'd18;
                 else if (song_round == 2'd2) begin
-                    move_speed = tile_speed + 11'd1;
-                    if (speed_frame < 5'd16)
-                        move_speed = tile_speed + 11'd2;
+                    whole_extra = 2'd1;
+                    fraction_step = 5'd16;
                 end
             end
-            default: move_speed = tile_speed;
+            default: fraction_step = 5'd0;
         endcase
+
+        fraction_total = {1'b0, speed_fraction} + {1'b0, fraction_step};
+        move_speed = tile_speed + {9'd0, whole_extra};
+        if (fraction_total >= 6'd20)
+            move_speed = move_speed + 11'd1;
     end
 
     //------------------------------------------------------------------
@@ -379,7 +387,7 @@ module tile_controller (
             song_round <= 2'd0;
             assigned_round <= 2'd0;
             song_generation_done <= 1'b0;
-            speed_frame <= '0;
+            speed_fraction <= '0;
             wrong_note_started <= 1'b0;
             note_pitch <= '0;
             audio_frames <= '0;
@@ -387,10 +395,10 @@ module tile_controller (
             audio_hold <= 1'b0;
         end
         else if (game_state == PLAYING) begin
-            if (speed_frame == 5'd19)
-                speed_frame <= '0;
+            if (fraction_total >= 6'd20)
+                speed_fraction <= fraction_total - 6'd20;
             else
-                speed_frame <= speed_frame + 5'd1;
+                speed_fraction <= fraction_total[4:0];
 
             // Time ordinary notes in VGA frames. Hold notes play until released.
             if (!audio_hold && (audio_frames != 8'd0)) begin
@@ -532,7 +540,7 @@ module tile_controller (
                         game_state <= COMPLETE;
                     else begin
                         song_round <= song_round + 2'd1;
-                        speed_frame <= '0;
+                        speed_fraction <= '0;
                     end
                 end
             end
