@@ -42,6 +42,10 @@ module tile_controller (
     localparam logic [1:0] IDLE = 2'd0;
     localparam logic [1:0] PLAYING = 2'd1;
     localparam logic [1:0] GAME_OVER = 2'd2;
+    localparam logic [1:0] COMPLETE = 2'd3;
+
+    localparam logic [13:0] WRONG_NOTE_1 = 14'd744; // C#5
+    localparam logic [13:0] WRONG_NOTE_2 = 14'd788; // D5
 
     logic [1:0] game_state = IDLE;
 
@@ -53,6 +57,10 @@ module tile_controller (
     logic [1:0] tile_column2 [0:NUM_TILES-1]; // second column for a double tile
     logic [5:0] tile_note [0:NUM_TILES-1];  // song note assigned to each tile
     logic [5:0] song_next_index = 6'd1;     // next note to assign
+    logic [1:0] song_round = 2'd0;          // number of completed playthroughs
+    logic [1:0] assigned_round = 2'd0;      // playthrough being assigned
+    logic song_generation_done = 1'b0;     // all three songs assigned
+    logic [4:0] speed_frame = '0;          // fractional speed timing
     logic initialized = 1'b0;
 
     logic [10:0] tile_left, tile_right;
@@ -86,6 +94,9 @@ module tile_controller (
     logic [1:0] random_type;
     logic [1:0] difficulty_choice;
     logic [3:0] home_red, home_green, home_blue;
+    logic [3:0] complete_red, complete_green, complete_blue;
+    logic [10:0] move_speed;
+    logic wrong_note_started = 1'b0;
     logic [15:0] score_next;
     logic [4:0] ones_total;
     logic [13:0] song_pitch;
@@ -95,7 +106,42 @@ module tile_controller (
     logic audio_on = 1'b0;
     logic audio_hold = 1'b0;
 
-    assign note_enable = (game_state == PLAYING) && audio_on;
+    assign note_enable = audio_on;
+
+    //------------------------------------------------------------------
+    // Increase movement by 15 percent of the starting speed each round.
+    // Use a 20-frame counter to represent fractional pixels per frame.
+    //------------------------------------------------------------------
+    always_comb begin : roundspeed
+        move_speed = tile_speed;
+        case (difficulty)
+            2'd0: begin
+                if (song_round == 2'd1 && speed_frame < 5'd6)
+                    move_speed = tile_speed + 11'd1;
+                else if (song_round == 2'd2 && speed_frame < 5'd12)
+                    move_speed = tile_speed + 11'd1;
+            end
+            2'd1: begin
+                if (song_round == 2'd1 && speed_frame < 5'd12)
+                    move_speed = tile_speed + 11'd1;
+                else if (song_round == 2'd2) begin
+                    move_speed = tile_speed + 11'd1;
+                    if (speed_frame < 5'd4)
+                        move_speed = tile_speed + 11'd2;
+                end
+            end
+            2'd2: begin
+                if (song_round == 2'd1 && speed_frame < 5'd18)
+                    move_speed = tile_speed + 11'd1;
+                else if (song_round == 2'd2) begin
+                    move_speed = tile_speed + 11'd1;
+                    if (speed_frame < 5'd16)
+                        move_speed = tile_speed + 11'd2;
+                end
+            end
+            default: move_speed = tile_speed;
+        endcase
+    end
 
     //------------------------------------------------------------------
     // Look up the note assigned to the next tile.
@@ -106,6 +152,17 @@ module tile_controller (
         .pitch      (song_pitch),
         .note_frames(song_frames),
         .song_length(song_length)
+    );
+
+    //------------------------------------------------------------------
+    // completion screen graphics
+    //------------------------------------------------------------------
+    complete_screen finished (
+        .pixel_row(pixel_row),
+        .pixel_col(pixel_col),
+        .red(complete_red),
+        .green(complete_green),
+        .blue(complete_blue)
     );
 
     //------------------------------------------------------------------
@@ -159,7 +216,7 @@ module tile_controller (
     assign hold_complete = next_valid && (tile_type[next_tile] == HOLD) &&
                            (hold_active || hold_begin) &&
                            (buttons_now == next_button) &&
-                           (tile_y[next_tile] + tile_speed >= HIT_ZONE_Y);
+                           (tile_y[next_tile] + move_speed >= HIT_ZONE_Y);
 
     assign double_complete = hit_window && (tile_type[next_tile] == DOUBLE) &&
                              (button_press != 3'b000) &&
@@ -319,12 +376,22 @@ module tile_controller (
             double_timer <= '0;
             score <= '0;
             song_next_index <= 6'd1;
+            song_round <= 2'd0;
+            assigned_round <= 2'd0;
+            song_generation_done <= 1'b0;
+            speed_frame <= '0;
+            wrong_note_started <= 1'b0;
             note_pitch <= '0;
             audio_frames <= '0;
             audio_on <= 1'b0;
             audio_hold <= 1'b0;
         end
         else if (game_state == PLAYING) begin
+            if (speed_frame == 5'd19)
+                speed_frame <= '0;
+            else
+                speed_frame <= speed_frame + 5'd1;
+
             // Time ordinary notes in VGA frames. Hold notes play until released.
             if (!audio_hold && (audio_frames != 8'd0)) begin
                 audio_frames <= audio_frames - 8'd1;
@@ -347,12 +414,12 @@ module tile_controller (
                         tile_type[i] <= random_type;
                     end
                     else begin
-                        tile_y[i] <= tile_y[i] + tile_speed;
+                        tile_y[i] <= tile_y[i] + move_speed;
                     end
 
                     // missed tile when its top reaches the hit zone
                     if (!tile_hit[i] && (tile_y[i] < HIT_ZONE_Y) &&
-                        (tile_y[i] + tile_speed >= HIT_ZONE_Y) &&
+                        (tile_y[i] + move_speed >= HIT_ZONE_Y) &&
                         !(correct_hit && (next_tile == i[1:0]))) begin
                         game_state <= GAME_OVER;
                     end
@@ -362,7 +429,7 @@ module tile_controller (
             // release tiles in sequence and keep longer tiles separated
             for (integer i = 0; i < NUM_TILES; i = i + 1) begin
                 if (i == 0) begin
-                    if (!tile_active[i] && tile_active[NUM_TILES-1] &&
+                    if (!song_generation_done && !tile_active[i] && tile_active[NUM_TILES-1] &&
                         (tile_y[NUM_TILES-1] >=
                         ((tile_type[NUM_TILES-1] == HOLD || tile_type[i] == HOLD)
                          ? HOLD_SPACING : TILE_SPACING))) begin
@@ -370,13 +437,18 @@ module tile_controller (
                         tile_column[i] <= random_column;
                         tile_column2[i] <= random_column2;
                         tile_note[i] <= song_next_index;
-                        if (song_next_index == song_length - 6'd1)
+                        if (song_next_index == song_length - 6'd1) begin
                             song_next_index <= 6'd0;
+                            if (assigned_round == 2'd2)
+                                song_generation_done <= 1'b1;
+                            else
+                                assigned_round <= assigned_round + 2'd1;
+                        end
                         else
                             song_next_index <= song_next_index + 6'd1;
                     end
                 end
-                else if (!tile_active[i] && tile_active[i-1] &&
+                else if (!song_generation_done && !tile_active[i] && tile_active[i-1] &&
                          (tile_y[i-1] >=
                          ((tile_type[i-1] == HOLD || tile_type[i] == HOLD)
                           ? HOLD_SPACING : TILE_SPACING))) begin
@@ -384,8 +456,13 @@ module tile_controller (
                     tile_column[i] <= random_column;
                     tile_column2[i] <= random_column2;
                     tile_note[i] <= song_next_index;
-                    if (song_next_index == song_length - 6'd1)
+                    if (song_next_index == song_length - 6'd1) begin
                         song_next_index <= 6'd0;
+                        if (assigned_round == 2'd2)
+                            song_generation_done <= 1'b1;
+                        else
+                            assigned_round <= assigned_round + 2'd1;
+                    end
                     else
                         song_next_index <= song_next_index + 6'd1;
                 end
@@ -448,6 +525,45 @@ module tile_controller (
 
                 // count both tiles in a completed double tile
                 score <= score_next;
+
+                // Finish after the third complete pass through the melody.
+                if (tile_note[next_tile] == song_length - 6'd1) begin
+                    if (song_round == 2'd2)
+                        game_state <= COMPLETE;
+                    else begin
+                        song_round <= song_round + 2'd1;
+                        speed_frame <= '0;
+                    end
+                end
+            end
+        end
+        else if (game_state == GAME_OVER) begin
+            // Alternate two neighboring notes for an out-of-tune failure sound.
+            if (!wrong_note_started) begin
+                wrong_note_started <= 1'b1;
+                note_pitch <= WRONG_NOTE_1;
+                audio_on <= 1'b1;
+                audio_hold <= 1'b0;
+                audio_frames <= 8'd36;
+            end
+            else if (audio_frames != 8'd0) begin
+                audio_frames <= audio_frames - 8'd1;
+                if (audio_frames[2:0] == 3'd0) begin
+                    if (note_pitch == WRONG_NOTE_1)
+                        note_pitch <= WRONG_NOTE_2;
+                    else
+                        note_pitch <= WRONG_NOTE_1;
+                end
+                if (audio_frames == 8'd1)
+                    audio_on <= 1'b0;
+            end
+        end
+        else if (game_state == COMPLETE) begin
+            // Let the last musical note finish before silencing the speaker.
+            if (audio_frames != 8'd0) begin
+                audio_frames <= audio_frames - 8'd1;
+                if (audio_frames == 8'd1)
+                    audio_on <= 1'b0;
             end
         end
     end
@@ -579,11 +695,16 @@ module tile_controller (
             end
         end
 
-        // show the home screen before gameplay begins
+        // show the home screen or the completed-level screen
         if (game_state == IDLE) begin
             red   = home_red;
             green = home_green;
             blue  = home_blue;
+        end
+        else if (game_state == COMPLETE) begin
+            red   = complete_red;
+            green = complete_green;
+            blue  = complete_blue;
         end
 
     end
