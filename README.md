@@ -35,11 +35,11 @@ Example of Game Completed:
 # Attachments 
 - Digilent Pmod I2S DAC Module
      - Outputs 16-bit square-wave piano notes for each son when tiles are successfully hit as well as out-of-tune noise for level failure
-             - The module connects to the Pmod port JA on our Nexys A7-100T board 
-             - An external speaker connects directly to the Pmod I2S audio output jack                  using an external speaker 
+     - The module connects to the Pmod port JA on our Nexys A7-100T board 
+      - An external speaker connects directly to the Pmod I2S audio output jack using an external speaker 
 - VGA Connector 
-      - Connects to the board's female VGA port to a monitor using a male VGA cable 
-      - Outputs all the game visuals including home/start screen, play screen consisting         of three vertical gameplay columns, falling black tiles and the color-changing             bottom hitbar
+      - Connects the board's female VGA port to a monitor using a male VGA cable 
+      - Outputs all the game visuals including the home/start screen, play screen consisting of three vertical gameplay columns, falling black tiles and the color-changing bottom hitbar
 
 # Vivado and Nexys Upload Instruction 
   1. Create a new project called "Piano Tiles" in Vivado
