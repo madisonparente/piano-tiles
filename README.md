@@ -85,10 +85,15 @@ Lastly we altered the board output drivers and constraints file to support our f
 
 # Development Process: 
 
--everything in iterations 
-- view in commits
-- independently tested notes beforehand
-- test wrong note sound
+Piano tiles were built in small incremental iterations, all documented and viewable on our GitHub commit history tab. This was done purposefully to ensure each individual feature could be verified on the Nexys A7 - 100T board and functioning properly before moving on to the next portion since our game involved a lot of moving components at one time. We began first by utilizing labs 5 and 6 as our baseline for the VGA synchronization and Pmod I2S DAC interfacing. Once our inputs and outputs were finalized, we were then able to configure out .xdc constraints file with the goal of mapping our 100 MHZ system clock, VGA display pins, difficulty switches, navigation and column push buttons, onboard score LEDs, Pmod port and audio pins. 
+
+add pic 
+
+Our first iteration with visual components established our starter graphics module by comparing the VGA controller's current horizontal and vertical pixel coordinates and its screen boundaries to split the screen into three vertical gameplay columns and generate a single black test tile. In further commits, we added a vertical coordinate check at the very bottom of our screen this was done to create a bar that would turn green in the hitzone where a user was supposed to press the tile. We also developed a dedicated tile controller module to separate the gameplay logic and allow a single tile to move down by updating its vertical position on a divided clock signal rather than the raw 100 MHz clock. Once our team veritifed that the basic vetical scrolling worked correct we replaced the fixed movement with a configurable speed value so we were able to adjust the tile's falling rate across our different difficulty modes and increase the rate of speed slightly once each chrous of the song looped once. 
+
+add pic 
+
+With this completed, we then updated the tile controller to store and manage multiple tiles simultaneously across our screen and track each tile's vertical position and active status in parallel as our tiles moved downward on the screen. 
 
 # Group Member Contributions: 
 Maddison Parente: served as our lead developer, taking primary responsibility for architecting and writing the game's code and backend logic. She also conducted testing, running the project directly from her laptop connected to the Nexys A7 board to verify the game output.
