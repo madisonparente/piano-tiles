@@ -23,7 +23,7 @@ module start_screen (
     logic title_on, prompt_on, difficulty_on;
     logic [10:0] difficulty_x;
     logic [10:0] difficulty_width;
-    logic key_on;
+    logic key_on, key_selected;
 
     //------------------------------------------------------------------
     // select characters for the title and start instruction
@@ -206,6 +206,11 @@ module start_screen (
                   ((pixel_col >= 350) && (pixel_col < 450)) ||
                   ((pixel_col >= 510) && (pixel_col < 610))) &&
                  (pixel_row >= 275) && (pixel_row < 375);
+
+        key_selected = key_on &&
+                       (((difficulty == 2'd0) && (pixel_col >= 190) && (pixel_col < 290)) ||
+                        ((difficulty == 2'd1) && (pixel_col >= 350) && (pixel_col < 450)) ||
+                        ((difficulty == 2'd2) && (pixel_col >= 510) && (pixel_col < 610)));
     end
 
     //------------------------------------------------------------------
@@ -217,11 +222,36 @@ module start_screen (
         green = 4'h2;
         blue  = 4'h4;
 
-        // three light-colored piano keys
+        // highlight the key corresponding to the selected difficulty
         if (key_on) begin
-            red   = 4'h8;
-            green = 4'hD;
-            blue  = 4'hF;
+            red   = 4'h3;
+            green = 4'h5;
+            blue  = 4'h7;
+
+            if (key_selected) begin
+                case (difficulty)
+                    2'd0: begin        // easy: green
+                        red   = 4'h4;
+                        green = 4'hF;
+                        blue  = 4'h6;
+                    end
+                    2'd1: begin        // medium: yellow
+                        red   = 4'hF;
+                        green = 4'hD;
+                        blue  = 4'h2;
+                    end
+                    2'd2: begin        // hard: red
+                        red   = 4'hF;
+                        green = 4'h4;
+                        blue  = 4'h4;
+                    end
+                    default: begin
+                        red   = 4'h3;
+                        green = 4'h5;
+                        blue  = 4'h7;
+                    end
+                endcase
+            end
         end
 
         // title text

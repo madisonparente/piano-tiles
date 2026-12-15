@@ -56,10 +56,10 @@ module piano_tiles (
     //------------------------------------------------------------------
     always_comb begin : speedcontrol
         case (S_difficulty)
-            2'd0: S_tile_speed = 11'd2; // easy
+            2'd0: S_tile_speed = 11'd3; // easy
             2'd1: S_tile_speed = 11'd4; // medium
-            2'd2: S_tile_speed = 11'd6; // hard
-            default: S_tile_speed = 11'd2;
+            2'd2: S_tile_speed = 11'd5; // hard
+            default: S_tile_speed = 11'd3;
         endcase
     end
 

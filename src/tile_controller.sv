@@ -124,9 +124,9 @@ module tile_controller (
         case (difficulty)
             2'd0: begin
                 if (song_round == 2'd1)
-                    fraction_step = 5'd6;
+                    fraction_step = 5'd9;
                 else if (song_round == 2'd2)
-                    fraction_step = 5'd12;
+                    fraction_step = 5'd18;
             end
             2'd1: begin
                 if (song_round == 2'd1)
@@ -138,10 +138,10 @@ module tile_controller (
             end
             2'd2: begin
                 if (song_round == 2'd1)
-                    fraction_step = 5'd18;
+                    fraction_step = 5'd15;
                 else if (song_round == 2'd2) begin
                     whole_extra = 2'd1;
-                    fraction_step = 5'd16;
+                    fraction_step = 5'd10;
                 end
             end
             default: fraction_step = 5'd0;
