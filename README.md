@@ -15,7 +15,8 @@ Video:
 Home Screen: 
 <img width="5712" height="4284" alt="IMG_4664" src="https://github.com/user-attachments/assets/b9068eba-c7b9-49ea-9370-65aace5f0820" />
 
-<img width="5712" height="4284" alt="IMG_4666" src="https://github.com/user-attachments/assets/02f11c03-cf43-47dd-9f20-f079d5fb96e6" />
+<img width="5712" height="4284" alt="IMG_4665" src="https://github.com/user-attachments/assets/72f615fe-b3bc-440b-99ee-46d92a012129" />
+
 
 <img width="5712" height="4284" alt="IMG_4666" src="https://github.com/user-attachments/assets/b154060a-cadf-4d4d-a64c-74abae48b9b8" />
 
