@@ -38,8 +38,8 @@ Example of Game Completed:
      - The module connects to the Pmod port JA on our Nexys A7-100T board 
       - An external speaker connects directly to the Pmod I2S audio output jack using an external speaker 
 - VGA Connector 
-      - Connects the board's female VGA port to a monitor using a male VGA cable 
-      - Outputs all the game visuals including the home/start screen, play screen consisting of three vertical gameplay columns, falling black tiles and the color-changing bottom hitbar
+   - Connects the board's female VGA port to a monitor using a male VGA cable 
+  - Outputs all the game visuals including the home/start screen, play screen consisting of three vertical gameplay columns, falling black tiles and the color-changing bottom hitbar
 
 # Vivado and Nexys Upload Instruction 
   1. Create a new project called "Piano Tiles" in Vivado
