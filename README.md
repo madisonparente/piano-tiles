@@ -134,7 +134,7 @@ For our audio, we built and verified the sound independently in an audio-testing
 
 
 # Group Member Contributions: 
-Maddison Parente: served as our lead developer, taking primary responsibility for architecting and writing the game's code and backend logic. She also conducted testing, running the project directly from her laptop connected to the Nexys A7 board to verify the game output.
+Madison Parente: served as our lead developer, taking primary responsibility for architecting and writing the game's code and backend logic. She also conducted testing, running the project directly from her laptop connected to the Nexys A7 board to verify the game output.
 
 Julianna Cifrodella: served as our team’s "piano expert," conducting backend research into musical notes and their audio implementation for our sound design. She also contributed to brainstorming the core functions of our game, selecting songs, and designing the Easy, Medium, and Hard difficulty tiers alongside other gameplay mechanics.
 
