@@ -1,4 +1,4 @@
-<img width="3024" height="4032" alt="81907711584__A0EF9305-08B9-406E-887F-C7A2C123789D" src="https://github.com/user-attachments/assets/5080bb7e-b82d-4a90-bd0c-ef50b372c840" />
+
 # Digital System Design Final Project: "Piano-Tiles"
 By Julianne Cifrodella, Mikayla Minton, and Madison Parente
 
