@@ -2,9 +2,9 @@
 By Julianne Cifrodella, Mikayla Minton, and Madison Parente
 
 # Expected Behavior
-This project is a recreation of the app "Piano Tiles 2" using the NexysA7-100T FPGA board in SystemVerilog, run through Vivado. The "Piano Tiles 2" game consists of black tiles moving down the screen, running from top to bottom, and the user is in charge of pressing them before they reach the bottom in order to play the notes of a song until it is completed. The screen has a green section at the bottom where users are expected to press the P17 for the left column, N17 for the middle column, and M17 for the right column. If the user fails to press the correct button for the corresponding tile, the bottom green part of the screen turns red and an "off-note" key is played to signal the mistake, and the game is over. The score is then displayed as collected on the LED display. 
+This project is a recreation of the app "Piano Tiles 2" using the NexysA7-100T FPGA board in SystemVerilog, run through Vivado. The "Piano Tiles 2" game consists of black tiles moving down the screen, running from top to bottom, and the user is in charge of pressing them before they reach the bottom in order to play the notes of a song until it is completed. The screen has a green section at the bottom where users are expected to press the P17 for the left column, N17 for the middle column, and M17 for the right column. If the user fails to press the correct button for the corresponding tile, the bottom green part of the screen turns red, an "off-note" key is played to signal the mistake, and the game is over. The score is then displayed as collected on the LED display. 
 
-Our game has three modes, easy featuring "Twinkle Twinkle Little Star", medium featuring "Jingle Bells" and hard featuring "Carol of the Bells". Each song iterates through the chorus three times, becoming slightly faster once the user completes each iteration. The medium and hard modes, in addition to regular one-touch tiles, contain long tiles that the user must hold down to complete the note. Our recreation features sound output based on the song played, corresponding to notes in C major. Users, when joining the game, are taken to the home page where they are able to choose between one of the three levels via the switches SW15 for easy, SW14 for medium and SW13 for hard. 
+Our game has three difficulty levels: easy featuring "Twinkle Twinkle Little Star," medium featuring "Jingle Bells," and hard featuring "Carol of the Bells." Each song repeats its chorus three times, with the speed gradually increasing after each completed iteration. Easy mode consists of regular one-touch tiles, while medium mode introduces long tiles that require the user to hold down the corresponding button for the duration of the note. Hard mode includes regular tiles, long tiles, and double tiles, which require the user to press two buttons simultaneously. Our recreation produces audio corresponding to the notes of each song, using musical notes in C major. When starting the game, users are brought to the home screen, where they can select their desired difficulty using the Nexys A7 switches: SW15 for easy, SW14 for medium, and SW13 for hard. 
 
 
 <img width="1448" height="1086" alt="Piano Tiles 2 Gameplay Flowchart" src="https://github.com/user-attachments/assets/cce82998-f260-47c8-af2a-a1360bf2016e" />
@@ -35,43 +35,50 @@ Example of Game Completed:
 
 # Attachments 
 - Digilent Pmod I2S DAC Module
-     - Outputs 16-bit square-wave piano notes for each son when tiles are successfully hit as well as out-of-tune noise for level failure
+     - Outputs 16-bit square-wave piano notes for each son when tiles are successfully hit, as well as out-of-tune noise for level failure
      - The module connects to the Pmod port JA on our Nexys A7-100T board 
       - An external speaker connects directly to the Pmod I2S audio output jack using an external speaker 
 - VGA Connector 
    - Connects the board's female VGA port to a monitor using a male VGA cable 
-  - Outputs all the game visuals including the home/start screen, play screen consisting of three vertical gameplay columns, falling black tiles and the color-changing bottom hitbar
+  - Outputs all the game visuals, including the home/start screen, play screen consisting of three vertical gameplay columns, falling black tiles, and the color-changing bottom hit bar
 
-# Vivado and Nexys Upload Instruction 
-  1. Create a new project called "Piano Tiles" in Vivado
-  2. Download and import all .vhd source files from the GitHub page as source files to the project
-  3. Download and import all constraints files to the project // add file names
-  4. Choose Nexys A7-100T as the board utilized in the project
-  5. Run Synthesis
-  6. Run Implementation
-  7. Generate Bitstream
-  8. Open Hardware Manager, click Auto Connect, and Program Device followed by the device.
-  9. Ensure that all attachments and hardware connections, including external displays and speakers, are plugged in and function properly as well as are properly connected to the board/device. /add picture with points to set up 
-  10. The game should enter its initial state when you see the home screen and "0000" displayed on the LED screen //add picture 
+# Vivado and Nexys Upload Instructions 
+  1. Open Vivado and create a new RTL project called "Piano Tiles"
+  2. Select the Nexys a7-100T FPGA board as the target device
+  3. Download and import all .sv source files from the src folder in our GitHub repository and add them to the design sources
+  4. Download and import all the required .xdc constraint files from the constraints folder and add them to the project // add file names
+  5. Make sure the main game module is selected as the top module in Vivado.
+  6. Run Synthesis to compile and verify the design.
+  7. Run Implementation to prepare the design for the FPGA.
+  8. Generate the Bitstream.
+  9. Connect the Nexys A7-100T board to the computer using USB. Ensure the VGA monitor and Pmod I2S DAC with external speaker are properly connected.
+  10. Open Hardware Manager, click Auto Connect, and click Program Device to upload the generated bitstream to the FPGA.
+  11. Ensure that all attachments and hardware connections, including external displays and speakers, are plugged in and function properly, as well as are properly connected to the board/device. /add picture with points to set up 
+  12. The game should enter its initial state when you see the home screen on the VGA monitor and "0000" displayed on the board //add picture 
 
 # Inputs:  
 - All 5 Onboard Buttons
-    - Directional buttons to allow the user to navigate through the game
-    - P17, N17, M17 are used to allow the user to press the three tiles when prompted to complete the song
-    - P18 allows the user to navigate back to the home screen
-    - M18 allows the user to begin the level once selected
+    - Left (P17): Presses tiles in the left column.
+    - Center (N17): Presses tiles in the middle column.
+    - Right (M17): Presses tiles in the right column.
+    - Up (M18): Starts the selected level or restarts the game.
+    - Down (P18): Returns the user to the main menu.
+These buttons allow users to interact with the falling tiles. Depending on the difficulty level, users must press individual buttons, hold buttons for long tiles, or press two buttons simultaneously for double tiles.
+
 - First 3 Onboard Switches (SW15, SW14, SW13)
-     - SW15 to select the easy level
-     - SW14 to select the medium level
-     - SW13 to select the hard level
+     - SW15: selects the easy level - _Twinkle Twinkle Little Star_
+     - SW14: selects the medium level - _Jingle Bells_
+     - SW13: selects the hard level - _Carol of the Bells___
 
 # Outputs: 
-- LED Display
-    - Shows the current score
-- VGA Connector
-    - Displays the home screen and the gameplay
- - DAC Module & External Speakers 
-     - Plays the square wave piano melody as tiles are hit and an out-of-tune error when a tile is missed or the wrong button is pressed
+- LED Score Display
+    - Displays the player's score, increasing with each correctly completed tile.
+- VGA Display
+    - Displays the home screen, three gameplay columns, falling tiles, and game-over screen.
+    - Shows a green hit zone that turns red when the player misses a tile or presses an incorrect button.
+ - Pmod I2S DAC and External Speaker
+    - Generates the musical notes corresponding to the selected song as the player correctly presses the tiles.
+    - Plays an off-note sound when the player makes a mistake, signaling the end of the game.
 
 # Initial Research 
 
