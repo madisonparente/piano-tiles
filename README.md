@@ -7,6 +7,9 @@ This project is a recreation of the app "Piano Tiles 2" using the NexysA7-100T F
 
 Our game has three difficulty levels: easy featuring "Twinkle Twinkle Little Star," medium featuring "Jingle Bells," and hard featuring "Carol of the Bells." Each song repeats its chorus three times, with the speed gradually increasing after each completed iteration. Easy mode consists of regular one-touch tiles, while medium mode introduces long tiles that require the user to hold down the corresponding button for the duration of the note. Hard mode includes regular tiles, long tiles, and double tiles, which require the user to press two buttons simultaneously. Our recreation produces audio corresponding to the notes of each song, using musical notes in C major. When starting the game, users are brought to the home screen, where they can select their desired difficulty using the Nexys A7 switches: SW15 for easy, SW14 for medium, and SW13 for hard. 
 
+Block Diagram: 
+<img width="2115" height="2019" alt="Untitled" src="https://github.com/user-attachments/assets/e82d5017-33d4-4788-850c-bc2049e30900" />
+
 
 
 
