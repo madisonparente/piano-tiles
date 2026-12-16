@@ -51,9 +51,9 @@ Example of Game Completed:
   6. Run Synthesis to compile and verify the design.
   7. Run Implementation to prepare the design for the FPGA.
   8. Generate the Bitstream.
-  9. Connect the Nexys A7-100T board to the computer using USB. Ensure the VGA monitor and Pmod I2S DAC with external speaker are properly connected.
+  9. Connect the Nexys A7-100T board to the computer using USB. Ensure the VGA monitor and Pmod I2S DAC with an external speaker are connected properly.
   10. Open Hardware Manager, click Auto Connect, and click Program Device to upload the generated bitstream to the FPGA.
-  11. Ensure that all attachments and hardware connections, including external displays and speakers, are plugged in and function properly, as well as are properly connected to the board/device. /add picture with points to set up 
+  11. Ensure that all attachments and hardware connections, including external displays and speakers, are plugged in and function properly, as well as are properly connected to the board/device. 
   12. The game should enter its initial state when you see the home screen on the VGA monitor and "0000" displayed on the board //add picture 
 
 # Inputs:  
