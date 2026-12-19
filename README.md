@@ -276,6 +276,8 @@ The following screenshots show examples of the audio development and testing pro
 
 **Mikayla Minton:** Worked on project organization and repository management by structuring the GitHub documentation and contributing to the design and layout of the project poster. She also collaborated on audio research and helped establish the game's initial functionality, song selection, difficulty levels, and gameplay design.
 
+_"We pledge our honor that we have abided by the Stevens Honor System" - MP, JC, MM_
+
 All team members contributed to the project, working together in the lab to implement and test Piano Tiles. While members were responsible for different sections, collaboration occurred throughout the project to ensure participation in the overall development and testing process.
 
 # Conclusion
