@@ -11,36 +11,55 @@ Block Diagram:
 <img width="2115" height="2019" alt="Untitled" src="https://github.com/user-attachments/assets/e82d5017-33d4-4788-850c-bc2049e30900" />
 
 
-
-
-
 # Images & Videos of Behavior 
-Video: 
 
-https://github.com/user-attachments/assets/b508042b-838c-4ca2-8b4e-69ece7cc3c4b
+Gameplay Video with Audio
 
-
-
+https://github.com/user-attachments/assets/d4a448f4-8dca-469c-b7b7-8d624aad4289
 
 
-Home Screen: 
-<img width="5712" height="4284" alt="IMG_4664" src="https://github.com/user-attachments/assets/b9068eba-c7b9-49ea-9370-65aace5f0820" />
 
-<img width="5712" height="4284" alt="IMG_4665" src="https://github.com/user-attachments/assets/72f615fe-b3bc-440b-99ee-46d92a012129" />
+## Game Screenshots
 
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <b>Home Screen</b><br>
+      <img src="https://github.com/user-attachments/assets/b9068eba-c7b9-49ea-9370-65aace5f0820" width="100%">
+    </td>
+    <td align="center" width="50%">
+      <b>Easy Difficulty Selected</b><br>
+      <img src="https://github.com/user-attachments/assets/72f615fe-b3bc-440b-99ee-46d92a012129" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <b>Medium Difficulty Selected</b><br>
+      <img src="https://github.com/user-attachments/assets/b154060a-cadf-4d4d-a64c-74abae48b9b8" width="100%">
+    </td>
+    <td align="center">
+      <b>Hard Difficulty Selected</b><br>
+      <img src="https://github.com/user-attachments/assets/5490bfe4-f2df-4277-979b-7a15e2deeb4b" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <b>Example of Game Score</b><br>
+      <img src="https://github.com/user-attachments/assets/88a971a1-dbf1-43c9-a6e7-705d16dcf7dd" width="100%">
+    </td>
+    <td align="center">
+      <b>Example of Game Loss</b><br>
+      <img src="https://github.com/user-attachments/assets/d64a2448-0a99-4a11-b833-2af052e43097" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <b>Example of Game Completed</b><br>
+      <img src="https://github.com/user-attachments/assets/a3daa30c-4301-4537-b1da-3b9f9bd03060" width="50%">
+    </td>
+  </tr>
+</table>
 
-<img width="5712" height="4284" alt="IMG_4666" src="https://github.com/user-attachments/assets/b154060a-cadf-4d4d-a64c-74abae48b9b8" />
-
-<img width="5712" height="4284" alt="IMG_4667" src="https://github.com/user-attachments/assets/5490bfe4-f2df-4277-979b-7a15e2deeb4b" />
-
-Example of Game Score: 
-<img width="5712" height="4284" alt="IMG_4671" src="https://github.com/user-attachments/assets/88a971a1-dbf1-43c9-a6e7-705d16dcf7dd" />
-
-Example of Game Loss: 
-<img width="5712" height="4284" alt="IMG_4668" src="https://github.com/user-attachments/assets/d64a2448-0a99-4a11-b833-2af052e43097" />
-
-Example of Game Completed:
-<img width="5712" height="4284" alt="IMG_4672" src="https://github.com/user-attachments/assets/a3daa30c-4301-4537-b1da-3b9f9bd03060" />
 
 
 # Attachments 
@@ -56,7 +75,9 @@ Example of Game Completed:
   1. Open Vivado and create a new RTL project called "Piano Tiles"
   2. Select the Nexys a7-100T FPGA board as the target device
   3. Download and import all .sv source files from the src folder in our GitHub repository and add them to the design sources
-  4. Download and import all the required .xdc constraint files from the constraints folder and add them to the project // add file names
+       - audio_controller.sv, clk_wiz_0.sv, clk_woz_0_clk_wiz.sv, complete_screen.sv, dac_if.sv, failure_overlay.sv, leddec16.sv, piano_tiles.sv, song_rom.sv, start_screen.sv, tile_controller.sv, tone.sv and vga_sync.sv
+  4. Download and import all the required .xdc constraint files from the constraints folder and add them to the project
+       - piano_tiles.xdc
   5. Make sure the main game module is selected as the top module in Vivado.
   6. Run Synthesis to compile and verify the design.
   7. Run Implementation to prepare the design for the FPGA.
@@ -80,7 +101,7 @@ These buttons allow users to interact with the falling tiles. Depending on the d
 - First 3 Onboard Switches (SW15, SW14, SW13)
      - SW15: selects the easy level - _Twinkle Twinkle Little Star_
      - SW14: selects the medium level - _Jingle Bells_
-     - SW13: selects the hard level - _Carol of the Bells___
+     - SW13: selects the hard level - _Carol of the Bells_
 
 # Outputs: 
 - LED Score Display
@@ -153,9 +174,9 @@ For our audio, we built and verified the sound independently in an audio-testing
 
 
 # Group Member Contributions: 
-Madison Parente: served as our lead developer, taking primary responsibility for architecting and writing the game's code and backend logic. She also conducted testing, running the project directly from her laptop connected to the Nexys A7 board to verify the game output.
+Madison Parente: Served as our lead developer, taking primary responsibility for architecting and writing the game's code and backend logic. She also conducted testing, running the project directly from her laptop connected to the Nexys A7 board to verify the game output.
 
-Julianna Cifrodella: served as our team’s "piano expert," conducting backend research into musical notes and their audio implementation for our sound design. She also contributed to brainstorming the core functions of our game, selecting songs, and designing the Easy, Medium, and Hard difficulty tiers alongside other gameplay mechanics.
+Julianna Cifrodella: Served as our team’s "piano expert," conducting backend research into musical notes and their audio implementation for our sound design. She also contributed to brainstorming the core functions of our game, selecting songs, and designing the Easy, Medium, and Hard difficulty tiers alongside other gameplay mechanics.
 
 Mikayla Minton: Worked on project organization and repository management by structuring our GitHub documentation, and contributed to the design and layout of our project poster. Additionally, collaborated with Julie on audio research in order for our tiles to play the correct notes when pressed and helped implement core gameplay setup in brainstorming the game's key functions, selecting songs and designing the piano tiles game operations. 
 
